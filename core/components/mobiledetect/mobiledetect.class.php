@@ -13,6 +13,8 @@ class MobileDetect
     /** @var string|null */
     protected $deviceType;
     /** @var bool */
+    protected $phpSupported = true;
+    /** @var bool */
     public $fenomReady = false;
 
 
@@ -46,17 +48,40 @@ class MobileDetect
             'tablet_node' => $this->modx->getOption('md_tablet_node', null, 'tablet'),
         ), $config);
 
+        $this->phpSupported = PHP_VERSION_ID >= 80200;
+        if (!$this->phpSupported) {
+            $this->modx->log(
+                modX::LOG_LEVEL_ERROR,
+                '[MobileDetect] PHP ' . PHP_VERSION . ' is not supported: mobiledetectlib 4.x requires PHP 8.2+. '
+                . 'Falling back to the standard view. Use MobileDetect 2.0.2-pl on PHP 7.4.'
+            );
+        }
+
         $this->modx->lexicon->load('mobiledetect:default');
+    }
+
+
+    /**
+     * The bundled detector library requires PHP 8.2+.
+     *
+     * @return bool
+     */
+    public function isPhpSupported()
+    {
+        return $this->phpSupported;
     }
 
 
     /**
      * Get detector instance
      *
-     * @return MobileDetectLib
+     * @return MobileDetectLib|null
      */
     public function getDetector()
     {
+        if (!$this->phpSupported) {
+            return null;
+        }
         if (!class_exists(MobileDetectLib::class)) {
             require_once dirname(__FILE__) . '/vendor/autoload.php';
         }
@@ -101,7 +126,9 @@ class MobileDetect
         }
 
         $detector = $this->getDetector();
-        if ($detector->isMobile()) {
+        if (!$detector) {
+            $device = $this->config['force_browser_standard'];
+        } elseif ($detector->isMobile()) {
             $device = $detector->isTablet()
                 ? $this->config['force_browser_tablet']
                 : $this->config['force_browser_mobile'];
@@ -334,6 +361,9 @@ class MobileDetect
                     }
                 }
                 $detector = $this->getDetector();
+                if (!$detector) {
+                    return $this->parseDocument($content, $this->config['force_browser_standard']);
+                }
                 if ($detector->isMobile()) {
                     if ($detector->isTablet()) {
                         return $this->parseDocument($content, $this->config['force_browser_tablet']);

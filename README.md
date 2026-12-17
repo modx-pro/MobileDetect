@@ -12,6 +12,8 @@ MODX-экстра для определения типа устройства (d
 | PHP | 8.2+ |
 | pdoTools | опционально, для Fenom-блоков и модификатора |
 
+`mobiledetectlib` 4.x требует PHP 8.2, поэтому на PHP 7.4 нужен MobileDetect 2.0.2-pl. Если 2.1.x всё же установлен на старый PHP, сайт не падает: плагин пишет ошибку в лог и отдаёт standard-версию страницы.
+
 Определение устройства строится на User-Agent и HTTP-заголовках. Режим «Desktop site» в мобильном браузере может дать неверный результат.
 
 ## Установка
@@ -156,10 +158,20 @@ $md->isMobile();   // mobile или tablet
 $md->isTablet();
 $md->isDesktop();
 
-$detector = $md->getDetector();     // Detection\MobileDetect
+$detector = $md->getDetector();     // Detection\MobileDetect|null
 $detector->isMobile();
 $detector->isTablet();
 ```
+
+`getDetector()` возвращает `null` на PHP ниже 8.2 - проверяйте результат, если вызываете библиотеку напрямую.
+
+## Если после установки сайт упал
+
+| Симптом | Причина | Что делать |
+|---------|---------|------------|
+| 500 на каждой странице | PHP ниже 8.2, `mobiledetectlib` 4.x не запускается | Обновить PHP до 8.2+ или поставить MobileDetect 2.0.2-pl |
+| В логе `Could not load class: MobileDetect from mobiledetect` | Нет или не читается `core/components/mobiledetect/mobiledetect.class.php` | Проверить `ls -la core/components/mobiledetect/` и права, переустановить пакет, посмотреть лог установки |
+| В логе `Template allert not found` | В шаблоне `{include 'allert'}`, а чанка `allert` нет | Это не MobileDetect: создать чанк или исправить имя |
 
 ## Changelog
 

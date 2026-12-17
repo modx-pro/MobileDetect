@@ -18,7 +18,15 @@ if (!function_exists('mobiledetectPluginService')) {
         $service = $modx->getService('mobiledetect', 'MobileDetect', MODX_CORE_PATH . 'components/mobiledetect/');
     }
 
-    if (!$service || !empty($service->config['disable_plugin'])) {
+    if (!$service) {
+        $modx->log(
+            modX::LOG_LEVEL_ERROR,
+            '[MobileDetect] Could not load the service. Check that core/components/mobiledetect/mobiledetect.class.php exists and is readable.'
+        );
+        return null;
+    }
+
+    if (!empty($service->config['disable_plugin'])) {
         return null;
     }
 

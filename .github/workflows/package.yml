@@ -63,6 +63,10 @@ jobs:
           _build/ci/modx-download.sh "$MODX_VERSION" "$MODX_ROOT" ~/modx-"$MODX_VERSION".zip
           _build/ci/modx-setup.sh
 
+      - name: Validate component dependencies
+        working-directory: core/components/mobiledetect
+        run: composer validate --no-check-publish
+
       - name: Install component dependencies
         working-directory: core/components/mobiledetect
         run: composer install --no-dev --no-interaction --prefer-dist --ignore-platform-reqs

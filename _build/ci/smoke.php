@@ -30,7 +30,23 @@ if ($service->resolveDevice('standard') !== 'standard') {
     exit(1);
 }
 
+$detector = $service->getDetector();
+if (PHP_VERSION_ID >= 80200 && !is_object($detector)) {
+    fwrite(STDERR, "getDetector() returned no detector on supported PHP.\n");
+    exit(1);
+}
+if (PHP_VERSION_ID < 80200 && $detector !== null) {
+    fwrite(STDERR, "getDetector() must not load mobiledetectlib on unsupported PHP.\n");
+    exit(1);
+}
+
 $html = '<standard>S</standard><tablet>T</tablet><mobile>M</mobile>';
+$parsed = $service->parseDocument($html);
+if (strpos($parsed, 'S') === false || strpos($parsed, 'T') !== false || strpos($parsed, 'M') !== false) {
+    fwrite(STDERR, "parseDocument(default) returned: {$parsed}\n");
+    exit(1);
+}
+
 $parsed = $service->parseDocument($html, 'mobile');
 if (strpos($parsed, 'M') === false || strpos($parsed, 'S') !== false || strpos($parsed, 'T') !== false) {
     fwrite(STDERR, "parseDocument(mobile) returned: {$parsed}\n");
